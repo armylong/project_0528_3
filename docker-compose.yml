@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: partner-portal-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: partner_portal
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: partner-portal-app
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/partner_portal?schema=public
+      NEXTAUTH_SECRET: partner-portal-secret-key-for-docker-2024
+      NEXTAUTH_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # 开发时可以取消下面的注释以启用热重载
+    # volumes:
+    #   - ./src:/app/src
+    #   - ./prisma:/app/prisma
+    #   - ./auth.ts:/app/auth.ts
+    #   - ./middleware.ts:/app/middleware.ts
+    #   - ./next-auth.d.ts:/app/next-auth.d.ts
+    #   - ./package.json:/app/package.json
+    # command: ["./start.sh"]
+
+volumes:
+  postgres_data:
